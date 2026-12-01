@@ -132,6 +132,27 @@ export type MembershipDetail = MembershipListItem & {
   }>;
 };
 
+export type MembershipUsageHistoryItem = {
+  usageId: string;
+  occurredAtUtc: string;
+  locationId: string;
+  locationName: string;
+  entitlementId: string;
+  benefitName: string;
+  employeeId: string;
+  employeeName: string;
+  status: "Confirmed" | "Voided";
+};
+
+export type MembershipUsageHistory = {
+  totalAccesses: number;
+  lastAccessAtUtc?: string | null;
+  page: number;
+  pageSize: number;
+  total: number;
+  items: MembershipUsageHistoryItem[];
+};
+
 export type ApiEnvelope<T> = {
   success?: boolean;
   code?: string;

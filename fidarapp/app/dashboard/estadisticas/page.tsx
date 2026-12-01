@@ -324,10 +324,10 @@ function ComparisonBadge({
   return (
     <span
       className={[
-        "inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-extrabold",
+        "inline-flex items-center gap-1 text-[11px] font-semibold",
         positive
-          ? "bg-emerald-50 text-emerald-700"
-          : "bg-rose-50 text-rose-700",
+          ? "text-[#00C853]"
+          : "text-[#FF1744]",
       ].join(" ")}
     >
       {positive ? (
@@ -1165,7 +1165,7 @@ export default function StatisticsPage() {
                     key={metric.label}
                     className="h-full rounded-[20px] border border-[#E5E7EB] bg-white p-5 shadow-[0_12px_35px_rgba(0,0,0,0.05)]"
                   >
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center justify-between gap-3">
                       <span
                         className={`grid h-11 w-11 place-items-center rounded-2xl ${metric.tone}`}
                       >
@@ -1640,7 +1640,11 @@ export default function StatisticsPage() {
               <GiftCardStatistics from={appliedPeriod.from} to={appliedPeriod.to} />
             )}
             {operationalSession === false && subscriptionsEnabled && (
-              <SubscriptionStatistics from={appliedPeriod.from} to={appliedPeriod.to} />
+              <SubscriptionStatistics
+                from={appliedPeriod.from}
+                to={appliedPeriod.to}
+                locationId={appliedFilters.locationId}
+              />
             )}
 
             <section className="mb-6 grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,.7fr)]">

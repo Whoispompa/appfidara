@@ -57,8 +57,8 @@ export function FidaraConfirmDialog({
     >
       <AlertDialogContent
         size="lg"
-        className="w-[calc(100%_-_2rem)] gap-0 rounded-[24px] border border-[#E5E7EB] bg-white p-6 shadow-[0_30px_90px_rgba(17,24,39,0.30)] ring-0 sm:p-7"
-        overlayClassName="bg-[#111827]/60 backdrop-blur-sm"
+        className="z-[201] w-[calc(100%_-_2rem)] gap-0 rounded-[24px] border border-[#E5E7EB] bg-white p-6 shadow-[0_24px_60px_rgba(17,24,39,0.22)] ring-0 duration-150 sm:p-7"
+        overlayClassName="z-[200] bg-[#111827]/60 backdrop-blur-sm duration-150"
       >
         <div className="flex items-start gap-4">
           {icon && (

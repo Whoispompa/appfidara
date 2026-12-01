@@ -389,7 +389,7 @@ function GrowthBadge({
 
       <span
 
-        className="inline-flex min-h-7 items-center rounded-full bg-[#F3F4F6] px-2.5 py-1 text-[10px] font-extrabold text-[#6B7280]"
+        className="inline-flex min-h-7 items-center text-[10px] font-semibold text-[#6B7280]"
 
         aria-label={accessibleText}
 
@@ -441,13 +441,13 @@ function GrowthBadge({
 
     positive
 
-      ? "bg-[#071A10] text-[#00E676]"
+      ? "text-[#00C853]"
 
       : decreasing
 
-        ? "bg-[#2A1015] text-[#FF5367]"
+        ? "text-[#FF1744]"
 
-        : "bg-[#F3F4F6] text-[#6B7280]";
+        : "text-[#6B7280]";
 
   return (
 
@@ -467,7 +467,7 @@ function GrowthBadge({
 
         type="button"
 
-        className={`relative inline-flex min-h-7 touch-manipulation items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-extrabold outline-none transition after:absolute after:-inset-2 after:rounded-full after:content-[''] focus-visible:ring-2 focus-visible:ring-[#E11D48]/50 focus-visible:ring-offset-2 ${badgeClassName}`}
+        className={`relative inline-flex min-h-7 touch-manipulation items-center gap-1 text-[10px] font-semibold outline-none after:absolute after:-inset-2 after:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E11D48]/50 ${badgeClassName}`}
 
         aria-label={`${accessibleText}. Mostrar detalles de la comparación.`}
 
@@ -1227,7 +1227,7 @@ export default function DashboardPage() {
 
               >
 
-                <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center justify-between gap-4">
 
                   <span
 

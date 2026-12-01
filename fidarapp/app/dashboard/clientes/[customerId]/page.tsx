@@ -6,17 +6,12 @@ import { useParams, useRouter } from "next/navigation";
 import { Dialog } from "@base-ui/react/dialog";
 import {
   AlertTriangle,
-  ArrowLeft,
-  CalendarDays,
   Check,
   Copy,
   CreditCard,
   ExternalLink,
   Link2,
   LoaderCircle,
-  Mail,
-  Megaphone,
-  Phone,
   QrCode,
   UserRound,
   X,
@@ -442,11 +437,6 @@ export default function CustomerDetailPage() {
 
   return (
     <main className={styles.page}>
-      <Link href="/dashboard/clientes" className={styles.backLink}>
-        <ArrowLeft size={17} />
-        Volver a clientes
-      </Link>
-
       <section className={styles.profileHeader}>
         <div className={styles.profileMain}>
           <span className={styles.profileAvatar}>{getInitials(customer)}</span>
@@ -477,6 +467,16 @@ export default function CustomerDetailPage() {
         <div className={styles.headingActions}>
           <button
             type="button"
+            className={styles.primaryButton}
+            disabled={recoverableCards.length === 0}
+            onClick={startRecovery}
+          >
+            <QrCode size={19} />
+            Recuperar tarjeta
+          </button>
+
+          <button
+            type="button"
             className={
               customer.isActive
                 ? styles.deactivateButton
@@ -500,15 +500,6 @@ export default function CustomerDetailPage() {
             )}
           </button>
 
-          <button
-            type="button"
-            className={styles.primaryButton}
-            disabled={recoverableCards.length === 0}
-            onClick={startRecovery}
-          >
-            <QrCode size={19} />
-            Recuperar tarjeta
-          </button>
         </div>
       </section>
 
@@ -533,10 +524,6 @@ export default function CustomerDetailPage() {
 
           <div className={styles.informationList}>
             <div>
-              <span className={styles.infoIcon}>
-                <Mail size={18} />
-              </span>
-
               <section>
                 <small>Correo electrónico</small>
 
@@ -549,10 +536,6 @@ export default function CustomerDetailPage() {
             </div>
 
             <div>
-              <span className={styles.infoIcon}>
-                <Phone size={18} />
-              </span>
-
               <section>
                 <small>Teléfono</small>
 
@@ -565,10 +548,6 @@ export default function CustomerDetailPage() {
             </div>
 
             <div>
-              <span className={styles.infoIcon}>
-                <CalendarDays size={18} />
-              </span>
-
               <section>
                 <small>Fecha de nacimiento</small>
 
@@ -579,10 +558,6 @@ export default function CustomerDetailPage() {
             </div>
 
             <div>
-              <span className={styles.infoIcon}>
-                <Megaphone size={18} />
-              </span>
-
               <section>
                 <small>Comunicaciones comerciales</small>
 
@@ -593,18 +568,15 @@ export default function CustomerDetailPage() {
                 </strong>
               </section>
             </div>
-          </div>
 
-          <div className={styles.lastVisit}>
-            <small>Última actividad</small>
-
-<strong>
-  {formatDateTime(
-    latestActivityAt,
-    {},
-    "Sin actividad",
-  )}
-</strong>
+            <div>
+              <section>
+                <small>Última actividad</small>
+                <strong>
+                  {formatDateTime(latestActivityAt, {}, "Sin actividad")}
+                </strong>
+              </section>
+            </div>
           </div>
         </aside>
 

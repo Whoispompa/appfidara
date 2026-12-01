@@ -39,7 +39,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FidaraConfirmDialog } from "@/components/ui/fidara-confirm-dialog";
 import { useActiveLocation } from "@/components/gift-cards/active-location";
-import { SubscriptionScanPanel } from "@/components/subscriptions/subscription-scan-panel";
+import {
+  SubscriptionScanPanel,
+  SubscriptionScanPanelSkeleton,
+} from "@/components/subscriptions/subscription-scan-panel";
 import {
   complementaryPaymentMethodLabel,
   type GiftCardComplementaryPaymentStatus,
@@ -1601,7 +1604,11 @@ export default function ScannerPage() {
         </section>
       )}
 
-      {!card && !giftCard && !membership && (
+      {!card && !giftCard && !membership && loading && subscriptionsEnabled && (
+        <SubscriptionScanPanelSkeleton />
+      )}
+
+      {!card && !giftCard && !membership && (!loading || !subscriptionsEnabled) && (
         <section
           className="mx-auto w-full max-w-[640px]"
           aria-label="Escáner de códigos QR"

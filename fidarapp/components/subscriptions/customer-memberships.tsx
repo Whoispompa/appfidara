@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Crown, ExternalLink, LoaderCircle, RefreshCw } from "lucide-react";
+import { ChevronDown, Crown, ExternalLink, LoaderCircle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import {
   type MembershipDetail,
   type MembershipListItem,
   type MembershipPaymentOperation,
+  type MembershipUsageHistory,
   membershipStatusLabel,
 } from "@/lib/subscriptions";
 
@@ -23,6 +24,127 @@ function formatDate(value?: string | null) {
   if (!value) return "Sin vigencia";
   return new Intl.DateTimeFormat("es-MX", { dateStyle: "medium" }).format(
     new Date(value),
+  );
+}
+
+function formatDateTime(value?: string | null) {
+  if (!value) return "Sin accesos registrados";
+  return new Intl.DateTimeFormat("es-MX", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
+}
+
+function CustomerMembershipUsageHistory({ membershipId }: { membershipId: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const [history, setHistory] = useState<MembershipUsageHistory | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [retryPage, setRetryPage] = useState(1);
+
+  const loadHistory = useCallback(async (page: number) => {
+    setLoading(true);
+    setError("");
+    setRetryPage(page);
+    try {
+      const query = new URLSearchParams({ page: String(page), pageSize: "25" });
+      const response = await fetch(
+        `/api/subscription-memberships/${encodeURIComponent(membershipId)}/usages?${query}`,
+        { cache: "no-store" },
+      );
+      const payload = (await response.json()) as ApiEnvelope<MembershipUsageHistory>;
+      if (!response.ok || !payload.data) {
+        throw new Error(payload.message ?? "No fue posible consultar el historial de accesos.");
+      }
+      if (!Array.isArray(payload.data.items)) {
+        throw new Error("La API no devolvió el historial de accesos esperado.");
+      }
+      setHistory(payload.data);
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "No fue posible consultar el historial de accesos.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [membershipId]);
+
+  function toggleHistory() {
+    const nextExpanded = !expanded;
+    setExpanded(nextExpanded);
+    if (nextExpanded && !history && !loading) void loadHistory(1);
+  }
+
+  const totalPages = history
+    ? Math.max(1, Math.ceil(history.total / history.pageSize))
+    : 1;
+
+  return (
+    <section className="min-w-0 border-t border-slate-200 p-5 xl:border-t-0 xl:border-l xl:p-6">
+      <button
+        type="button"
+        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl text-left text-base font-extrabold text-slate-950 outline-none transition hover:text-[#E11D48] focus-visible:ring-3 focus-visible:ring-rose-100"
+        aria-expanded={expanded}
+        onClick={toggleHistory}
+      >
+        Historial de accesos
+        <ChevronDown className={`size-5 shrink-0 text-slate-500 transition-transform ${expanded ? "rotate-180" : ""}`} />
+      </button>
+
+      {expanded && (
+        <div className="pt-4">
+          {loading && !history ? (
+            <div className="space-y-3 motion-safe:animate-pulse" role="status" aria-label="Cargando historial de accesos">
+              <div className="grid grid-cols-2 gap-3"><span className="h-14 rounded-xl bg-slate-100" /><span className="h-14 rounded-xl bg-slate-100" /></div>
+              {[0, 1, 2].map((item) => <span key={item} className="block h-16 rounded-xl bg-slate-100" />)}
+            </div>
+          ) : error ? (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 p-4" role="alert">
+              <p className="text-sm font-semibold text-rose-800">{error}</p>
+              <Button type="button" variant="outline" className="mt-3 min-h-10" onClick={() => void loadHistory(retryPage)}>Reintentar</Button>
+            </div>
+          ) : history ? (
+            <>
+              <dl className="grid grid-cols-2 gap-5 border-b border-slate-200 pb-4 text-sm">
+                <div><dt className="text-slate-500">Accesos confirmados</dt><dd className="mt-1 text-2xl font-extrabold text-slate-950">{history.totalAccesses}</dd></div>
+                <div><dt className="text-slate-500">Último acceso</dt><dd className="mt-1 text-base font-bold text-slate-950">{formatDateTime(history.lastAccessAtUtc)}</dd></div>
+              </dl>
+
+              {history.total === 0 ? (
+                <p className="py-5 text-sm text-slate-500">Esta membresía todavía no tiene accesos registrados.</p>
+              ) : (
+                <div>
+                  {history.items.map((usage) => (
+                    <article key={usage.usageId} className="grid gap-2 border-b border-slate-200 py-3 text-sm last:border-b-0 md:grid-cols-[minmax(9rem,0.85fr)_minmax(0,1.35fr)_minmax(8rem,0.8fr)_auto] md:items-center md:gap-5">
+                      <time className="font-extrabold leading-5 text-slate-950" dateTime={usage.occurredAtUtc}>{formatDateTime(usage.occurredAtUtc)}</time>
+                      <div className="min-w-0">
+                        <p className="font-semibold leading-5 text-slate-800">{usage.locationName}</p>
+                        <p className="leading-5 text-slate-500">{usage.benefitName}</p>
+                      </div>
+                      <p className="font-semibold leading-5 text-slate-800">{usage.employeeName}</p>
+                      <p className={`font-bold ${usage.status === "Voided" ? "text-slate-500" : "text-emerald-700"}`}>{usage.status === "Voided" ? "Anulado" : "Confirmado"}</p>
+                    </article>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm text-slate-500">Página {history.page} de {totalPages}</p>
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" className="min-h-10 flex-1 sm:flex-none" disabled={loading || history.page <= 1} onClick={() => void loadHistory(history.page - 1)}>Anterior</Button>
+                  <Button type="button" variant="outline" className="min-h-10 flex-1 sm:flex-none" disabled={loading || history.page >= totalPages} onClick={() => void loadHistory(history.page + 1)}>Siguiente</Button>
+                  <Button type="button" variant="ghost" className="min-h-10 px-3" aria-label="Actualizar historial" disabled={loading} onClick={() => void loadHistory(history.page)}>
+                    {loading ? <LoaderCircle className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+                  </Button>
+                </div>
+              </div>
+            </>
+          ) : null}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -216,10 +338,15 @@ export function CustomerMemberships({
   }
 
   return (
-    <section className="rounded-[22px] border border-[#E5E7EB] bg-white p-5 shadow-[0_12px_35px_rgba(17,24,39,0.05)] sm:p-6">
-      <div className="flex items-center justify-between gap-3"><div><span className="text-xs font-extrabold uppercase tracking-[0.14em] text-[#E11D48]">Suscripciones</span><h2 className="text-2xl font-extrabold">Membresías</h2></div><Crown className="text-[#E11D48]" /></div>
+    <section className="rounded-[22px] border border-slate-200 bg-white p-5 shadow-[0_8px_24px_rgba(17,24,39,0.04)] sm:p-6">
+      <div className="flex items-center justify-between gap-3"><div><span className="text-xs font-extrabold uppercase tracking-[0.14em] text-[#E11D48]">Suscripciones</span><h2 className="mt-1 text-2xl font-extrabold tracking-[-0.025em]">Membresías</h2></div><Crown className="text-[#E11D48]" /></div>
       {loading ? (
-        <LoaderCircle className="mt-5 animate-spin text-[#E11D48]" />
+        <div className="mt-5 grid gap-4 motion-safe:animate-pulse" role="status" aria-label="Cargando membresías">
+          <div className="grid border-t border-slate-200 xl:grid-cols-[minmax(17rem,0.78fr)_minmax(0,1.22fr)]">
+            <div className="space-y-4 p-5"><span className="block h-6 w-44 rounded-full bg-slate-200" /><span className="block h-16 rounded-xl bg-slate-100" /><span className="block h-10 w-28 rounded-xl bg-rose-100" /></div>
+            <div className="space-y-3 border-t border-slate-200 p-5 xl:border-t-0 xl:border-l"><span className="block h-6 w-40 rounded-full bg-slate-200" />{[0, 1, 2].map((item) => <span key={item} className="block h-12 rounded-xl bg-slate-100" />)}</div>
+          </div>
+        </div>
       ) : loadError ? (
         <div className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-4">
           <p className="text-sm font-bold text-rose-800">No fue posible cargar las membresías.</p>
@@ -231,7 +358,7 @@ export function CustomerMemberships({
       ) : memberships.length === 0 ? (
         <p className="mt-4 text-sm text-slate-500">Este cliente no tiene membresías registradas.</p>
       ) : (
-        <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        <div className="mt-5 grid gap-4">
           {memberships.map((membership) => {
             const card = cards.find(
               (candidate) => candidate.id === membership.loyaltyCardId,
@@ -239,74 +366,49 @@ export function CustomerMemberships({
             const walletEnabled = membership.status === 2;
 
             return (
-              <article key={membership.id} className="rounded-2xl border border-slate-200 p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="font-extrabold">{membership.programName}</h3>
-                    <p className="text-sm text-slate-500">{membership.currentPlanName ?? "Plan pendiente"}</p>
+              <article key={membership.id} className="grid min-w-0 border-t border-slate-200 xl:grid-cols-[minmax(17rem,0.78fr)_minmax(0,1.22fr)]">
+                <div className="min-w-0 p-5 sm:p-6">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="text-lg font-extrabold leading-6 text-slate-950">{membership.programName}</h3>
+                      <p className="mt-1 text-base font-semibold text-slate-500">{membership.currentPlanName ?? "Plan pendiente"}</p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-extrabold">
+                      {membershipStatusLabel(membership.status)}
+                    </span>
                   </div>
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-extrabold">
-                    {membershipStatusLabel(membership.status)}
-                  </span>
-                </div>
 
-                <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                  <div><dt className="text-slate-500">Inicio</dt><dd className="font-bold">{formatDate(membership.currentTermStartsAtUtc)}</dd></div>
-                  <div><dt className="text-slate-500">Vigencia</dt><dd className="font-bold">{formatDate(membership.currentTermEndsAtUtc)}</dd></div>
-                </dl>
+                  <dl className="mt-5 grid grid-cols-2 gap-4 border-y border-slate-200 py-4 text-sm">
+                    <div><dt className="text-slate-500">Inicio</dt><dd className="mt-1 font-bold text-slate-950">{formatDate(membership.currentTermStartsAtUtc)}</dd></div>
+                    <div><dt className="text-slate-500">Vencimiento</dt><dd className="mt-1 font-bold text-slate-950">{formatDate(membership.currentTermEndsAtUtc)}</dd></div>
+                  </dl>
 
-                <div className="mt-4">
                   <Button
                     type="button"
-                    className="bg-[#E11D48] font-bold hover:bg-[#BE123C]"
+                    className="mt-4 min-h-11 bg-[#E11D48] px-5 font-bold hover:bg-[#BE123C]"
                     disabled={renewingId === membership.id || membership.status === 4}
                     onClick={() => void createRenewal(membership)}
                   >
                     {renewingId === membership.id ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <RefreshCw className="mr-2 size-4" />}
                     Renovar
                   </Button>
-                </div>
 
-                <div className="mt-4 border-t border-slate-200 pt-4">
-                  <h4 className="text-sm font-extrabold text-slate-950">Entregar tarjeta</h4>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Usa la misma tarjeta asociada a esta membresía.
-                  </p>
-
-                  {walletEnabled ? (
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <a
-                        className="inline-flex h-10 items-center rounded-xl border border-slate-200 px-4 text-sm font-bold"
-                        href={`/api/wallet/apple/${encodeURIComponent(membership.loyaltyCardId)}`}
-                      >
-                        <ExternalLink className="mr-2 size-4" />Apple Wallet
-                      </a>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={openingGoogleWallet === membership.loyaltyCardId}
-                        onClick={() => void openGoogleWallet(membership.loyaltyCardId)}
-                      >
-                        {openingGoogleWallet === membership.loyaltyCardId ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <ExternalLink className="mr-2 size-4" />}
-                        Google Wallet
-                      </Button>
-                      {card && (
-                        <a
-                          className="inline-flex h-10 items-center rounded-xl border border-slate-200 px-4 text-sm font-bold"
-                          href={`${process.env.NEXT_PUBLIC_GET_APP_URL ?? "https://get.fidara.mx"}/card/${encodeURIComponent(card.qrToken)}`}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          <ExternalLink className="mr-2 size-4" />Enlace de entrega
-                        </a>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
-                      La entrega a Wallet estará disponible cuando la membresía esté activa.
-                    </p>
-                  )}
+                  <div className="mt-5 border-t border-slate-200 pt-4">
+                    <h4 className="text-sm font-extrabold text-slate-950">Tarjeta y Wallet</h4>
+                    {walletEnabled ? (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <a className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 px-3 text-sm font-bold hover:bg-slate-50" href={`/api/wallet/apple/${encodeURIComponent(membership.loyaltyCardId)}`}><ExternalLink className="mr-2 size-4" />Apple Wallet</a>
+                        <Button type="button" variant="outline" className="min-h-10" disabled={openingGoogleWallet === membership.loyaltyCardId} onClick={() => void openGoogleWallet(membership.loyaltyCardId)}>
+                          {openingGoogleWallet === membership.loyaltyCardId ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <ExternalLink className="mr-2 size-4" />}Google Wallet
+                        </Button>
+                        {card && <a className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 px-3 text-sm font-bold hover:bg-slate-50" href={`${process.env.NEXT_PUBLIC_GET_APP_URL ?? "https://get.fidara.mx"}/card/${encodeURIComponent(card.qrToken)}`} target="_blank" rel="noreferrer"><ExternalLink className="mr-2 size-4" />Enlace de entrega</a>}
+                      </div>
+                    ) : (
+                      <p className="mt-3 text-sm font-semibold text-slate-500">Disponible cuando la membresía esté activa.</p>
+                    )}
+                  </div>
                 </div>
+                <CustomerMembershipUsageHistory membershipId={membership.id} />
               </article>
             );
           })}

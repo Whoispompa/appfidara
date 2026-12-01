@@ -9,24 +9,9 @@
   display: grid;
   width: 100%;
   min-width: 0;
-  gap: 22px;
+  gap: 18px;
   color: var(--fidara-dark);
   font: inherit;
-}
-
-.backLink {
-  display: inline-flex;
-  width: fit-content;
-  align-items: center;
-  gap: 7px;
-  color: var(--fidara-red);
-  font-size: 13px;
-  font-weight: 800;
-  text-decoration: none;
-}
-
-.backLink:hover {
-  color: var(--fidara-red-dark);
 }
 
 .profileHeader {
@@ -34,32 +19,32 @@
   min-width: 0;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 22px;
+  gap: 20px;
+  padding: 18px 20px;
   border: 1px solid var(--fidara-border);
   border-radius: 22px;
   background: #ffffff;
-  box-shadow: 0 14px 38px rgba(17, 24, 39, 0.055);
+  box-shadow: 0 8px 24px rgba(17, 24, 39, 0.04);
 }
 
 .profileMain {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 17px;
+  gap: 14px;
 }
 
 .profileAvatar {
   display: grid;
-  width: 66px;
-  height: 66px;
-  flex: 0 0 66px;
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
   place-items: center;
-  border-radius: 20px;
+  border-radius: 17px;
   color: #ffffff;
   background: var(--fidara-red);
   box-shadow: 0 12px 26px rgba(225, 29, 72, 0.2);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 850;
 }
 
@@ -70,7 +55,7 @@
 .eyebrow {
   display: block;
   color: var(--fidara-red);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 850;
   letter-spacing: 0.17em;
 }
@@ -80,14 +65,14 @@
   min-width: 0;
   align-items: center;
   gap: 12px;
-  margin-top: 7px;
+  margin-top: 5px;
 }
 
 .customerName h1 {
   overflow: hidden;
   margin: 0;
   color: var(--fidara-dark);
-  font-size: clamp(29px, 3vw, 42px);
+  font-size: clamp(27px, 2.6vw, 36px);
   font-weight: 750;
   letter-spacing: -0.045em;
   line-height: 1.05;
@@ -96,7 +81,7 @@
 }
 
 .profileIdentity > p {
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   color: var(--fidara-gray);
   font-size: 13px;
 }
@@ -285,7 +270,7 @@
 
 .detailLayout {
   display: grid;
-  grid-template-columns: minmax(300px, 0.34fr) minmax(0, 1fr);
+  grid-template-columns: minmax(260px, 0.39fr) minmax(0, 1fr);
   align-items: start;
   gap: 18px;
 }
@@ -293,20 +278,19 @@
 .informationCard,
 .cardsPanel {
   min-width: 0;
+  padding: 20px;
   border: 1px solid var(--fidara-border);
   border-radius: 22px;
   background: #ffffff;
-  box-shadow: 0 16px 40px rgba(17, 24, 39, 0.055);
+  box-shadow: 0 8px 24px rgba(17, 24, 39, 0.04);
 }
 
 .informationCard {
-  position: sticky;
-  top: 18px;
   overflow: hidden;
 }
 
 .cardsPanel {
-  padding: 20px;
+  overflow: hidden;
 }
 
 .sectionHeading {
@@ -317,8 +301,7 @@
 }
 
 .informationCard > .sectionHeading {
-  padding: 20px 20px 16px;
-  border-bottom: 1px solid var(--fidara-border);
+  padding: 0 0 14px;
 }
 
 .sectionHeading h2 {
@@ -344,15 +327,14 @@
 
 .informationList {
   display: grid;
-  padding: 5px 20px;
+  padding: 0;
 }
 
 .informationList > div {
   display: flex;
   min-width: 0;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 0;
+  align-items: start;
+  padding: 12px 0;
   border-bottom: 1px solid var(--fidara-border);
 }
 
@@ -360,29 +342,17 @@
   border-bottom: 0;
 }
 
-.infoIcon {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
-  place-items: center;
-  border-radius: 12px;
-  color: var(--fidara-gray);
-  background: var(--fidara-light);
-}
-
 .informationList section {
   min-width: 0;
 }
 
 .informationList small,
-.lastVisit small,
 .cardHighlights small,
 .loyaltyFooter small {
   display: block;
   margin-bottom: 4px;
   color: var(--fidara-gray);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -391,7 +361,7 @@
   display: block;
   overflow: hidden;
   color: var(--fidara-dark);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 800;
   text-decoration: none;
   text-overflow: ellipsis;
@@ -402,29 +372,15 @@
   color: var(--fidara-red);
 }
 
-.lastVisit {
-  margin: 0 20px 20px;
-  padding: 14px;
-  border-radius: 13px;
-  background: #f9fafb;
-}
-
-.lastVisit strong {
-  color: var(--fidara-dark);
-  font-size: 12px;
-}
-
 .loyaltyCards {
   display: grid;
-  gap: 14px;
-  margin-top: 18px;
+  gap: 0;
+  margin-top: 16px;
 }
 
 .loyaltyCard {
-  overflow: hidden;
-  border: 1px solid var(--fidara-border);
-  border-radius: 17px;
-  background: #ffffff;
+  min-width: 0;
+  border-top: 1px solid var(--fidara-border);
 }
 
 .loyaltyHeader {
@@ -433,8 +389,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px;
-  border-bottom: 1px solid var(--fidara-border);
+  padding: 15px 0 12px;
 }
 
 .programIdentity {
@@ -460,20 +415,18 @@
 }
 
 .programIdentity h3 {
-  overflow: hidden;
   margin: 0;
   color: var(--fidara-dark);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
 }
 
 .programType {
   display: block;
   margin-top: 3px;
   color: var(--fidara-red);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 750;
 }
 
@@ -487,7 +440,7 @@
   color: var(--fidara-gray);
   background: transparent;
   font: inherit;
-  font-size: 10px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -498,12 +451,13 @@
 .cardHighlights {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  background: #fafafa;
+  border-top: 1px solid var(--fidara-border);
+  background: #ffffff;
 }
 
 .cardHighlights > div {
   min-width: 0;
-  padding: 16px;
+  padding: 12px 14px;
   border-right: 1px solid var(--fidara-border);
 }
 
@@ -513,22 +467,20 @@
 
 .cardHighlights strong {
   display: block;
-  overflow: hidden;
   color: var(--fidara-dark);
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 850;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .cardHighlights span {
   display: block;
-  overflow: hidden;
   margin-top: 4px;
   color: var(--fidara-gray);
-  font-size: 9px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .balanceHighlight strong {
@@ -1027,10 +979,6 @@
     grid-template-columns: 1fr;
   }
 
-  .informationCard {
-    position: static;
-  }
-
   .informationList {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 24px;
@@ -1041,9 +989,6 @@
     border-bottom: 0;
   }
 
-  .lastVisit {
-    margin-top: 5px;
-  }
 }
 
 /* iPad vertical */
@@ -1125,6 +1070,7 @@
     border-bottom: 1px solid var(--fidara-border);
   }
 
+  .informationCard,
   .cardsPanel {
     padding: 16px;
   }
