@@ -8,6 +8,7 @@ import {
   Clock3,
   Ellipsis as MoreHorizontal,
   LoaderCircle,
+  LockKeyhole,
   MapPin,
   Pencil,
   Plus,
@@ -33,6 +34,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import customerStyles from "../clientes/customers.module.css";
+import { canManageTeam } from "@/lib/session-permissions";
 
 import styles from "./team.module.css";
 
@@ -128,6 +130,7 @@ function getInitials(member: TeamMember) {
 }
 
 export default function TeamPage() {
+  const [access, setAccess] = useState<"checking" | "allowed" | "restricted">("checking");
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [roleMenuOpen, setRoleMenuOpen] = useState(false);
   const [locations, setLocations] = useState<LocationOption[]>([]);
@@ -165,6 +168,13 @@ export default function TeamPage() {
         locationsResponse.json(),
       ]);
 
+      if (teamResponse.status === 403) {
+        setAccess("restricted");
+        setMembers([]);
+        setLocations([]);
+        return;
+      }
+
       if (!teamResponse.ok) {
         throw new Error(
           teamPayload.message ?? "No fue posible cargar el equipo.",
@@ -196,7 +206,30 @@ export default function TeamPage() {
   }, []);
 
   useEffect(() => {
-    const timeout = window.setTimeout(() => void loadData(), 0);
+    const timeout = window.setTimeout(() => {
+      let session: unknown;
+      try {
+        const raw = sessionStorage.getItem("fidara_session");
+        if (!raw) {
+          window.location.replace("/login");
+          return;
+        }
+        session = JSON.parse(raw);
+      } catch {
+        sessionStorage.removeItem("fidara_session");
+        window.location.replace("/login");
+        return;
+      }
+
+      if (!session || typeof session !== "object" || !canManageTeam(session)) {
+        setAccess("restricted");
+        setLoading(false);
+        return;
+      }
+
+      setAccess("allowed");
+      void loadData();
+    }, 0);
     return () => window.clearTimeout(timeout);
   }, [loadData]);
 
@@ -458,7 +491,27 @@ export default function TeamPage() {
     }
   }
 
-  if (loading && !hasLoaded) return <TeamSkeleton />;
+  if (access === "checking" || (access === "allowed" && loading && !hasLoaded)) {
+    return <TeamSkeleton />;
+  }
+
+  if (access === "restricted") {
+    return (
+      <main className={customerStyles.page + " " + poppins.className}>
+        <section className="grid min-h-[calc(100dvh-12rem)] place-items-center px-4 py-10">
+          <div className="w-full max-w-md rounded-[24px] border border-[#E5E7EB] bg-white px-6 py-9 text-center shadow-[0_16px_40px_rgba(17,24,39,0.06)] sm:px-9">
+            <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-rose-50 text-[#E11D48]" aria-hidden="true">
+              <LockKeyhole size={25} />
+            </span>
+            <h1 className="mt-5 text-2xl font-bold tracking-[-0.025em] text-[#111827]">Acceso restringido</h1>
+            <p className="mt-2 text-sm leading-6 text-[#6B7280]">
+              Tu rol no tiene permiso para consultar ni administrar el equipo. Si necesitas acceso, contacta al propietario o a un administrador.
+            </p>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className={customerStyles.page + " " + poppins.className}>

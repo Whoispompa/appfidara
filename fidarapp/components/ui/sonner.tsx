@@ -62,8 +62,8 @@ import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 const toastIcons = {
   success: (
-    <span className="grid size-9 place-items-center rounded-full bg-emerald-50 text-emerald-600">
-      <Check size={18} strokeWidth={2.4} />
+    <span className="grid size-10 place-items-center rounded-full bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200">
+      <Check size={20} strokeWidth={2.6} />
     </span>
   ),
   error: (
@@ -93,17 +93,19 @@ export function Toaster(props: ToasterProps) {
     <Sonner
       position="top-right"
       closeButton
-      duration={4500}
+      duration={4000}
       gap={12}
+      offset={{ top: 20, right: 20 }}
+      mobileOffset={{ top: 12, right: 12, left: 12 }}
       icons={toastIcons}
       toastOptions={{
         classNames: {
           toast:
-            "group !w-[min(390px,calc(100vw-24px))] !rounded-[18px] !border !border-[#e5e7eb] !bg-white !px-4 !py-4 !text-[#111827] !shadow-[0_18px_45px_rgba(17,24,39,0.14)]",
+            "group !w-[min(390px,calc(100vw-24px))] !rounded-[18px] !border !border-[#dfe3e8] !bg-white !px-4 !py-4 !text-[#111827] !shadow-[0_18px_48px_rgba(17,24,39,0.19)]",
           content: "!gap-0",
-          title: "!text-[14px] !font-extrabold !leading-5 !text-[#111827]",
+          title: "!text-[14px] !font-bold !leading-5 !text-[#111827]",
           description: "!mt-1 !text-[13px] !leading-5 !text-[#6b7280]",
-          icon: "!mr-1 !size-9",
+          icon: "!mr-1 !min-w-9",
           closeButton:
             "!right-3 !top-3 !left-auto !translate-x-0 !translate-y-0 !border-0 !bg-transparent !text-[#6b7280] !shadow-none hover:!bg-[#f3f4f6]",
           success: "!border-emerald-200",

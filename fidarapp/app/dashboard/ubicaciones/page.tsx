@@ -8,6 +8,7 @@ import {
   CircleCheck,
   Ellipsis as MoreHorizontal,
   LoaderCircle,
+  Lock,
   MapPin,
   Pencil,
   Plus,
@@ -30,6 +31,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { FidaraConfirmDialog } from "@/components/ui/fidara-confirm-dialog";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { canManageLocations } from "@/lib/session-permissions";
 import customerStyles from "../clientes/customers.module.css";
 import styles from "./locations.module.css";
 
@@ -121,6 +129,7 @@ function toForm(location: Location): LocationForm {
 }
 
 export default function LocationsPage() {
+  const [canAdminister, setCanAdminister] = useState(false);
   const [locations, setLocations] = useState<Location[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -174,6 +183,18 @@ export default function LocationsPage() {
   }, [loadLocations]);
 
   useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      try {
+        const raw = sessionStorage.getItem("fidara_session");
+        setCanAdminister(raw ? canManageLocations(JSON.parse(raw)) : false);
+      } catch {
+        setCanAdminister(false);
+      }
+    }, 0);
+    return () => window.clearTimeout(timeoutId);
+  }, []);
+
+  useEffect(() => {
     if (!formOpen && !statusConfirmation) return;
 
     const previousOverflow = document.body.style.overflow;
@@ -220,6 +241,7 @@ export default function LocationsPage() {
   const canSave = form.name.trim() !== "" && hasSelectedLocation;
 
   function openCreateForm() {
+    if (!canAdminister) return;
     setEditing(null);
     setForm(emptyForm);
     setError("");
@@ -227,6 +249,7 @@ export default function LocationsPage() {
   }
 
   function openEditForm(location: Location) {
+    if (!canAdminister) return;
     setEditing(location);
     setForm(toForm(location));
     setError("");
@@ -251,6 +274,7 @@ export default function LocationsPage() {
 
   async function saveLocation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!canAdminister) return;
 
     const name = form.name.trim();
     const addressLine1 = form.addressLine1.trim();
@@ -333,6 +357,7 @@ export default function LocationsPage() {
   }
 
   async function changeStatus(location: Location) {
+    if (!canAdminister) return;
     const nextStatus = !location.isActive;
 
     setChangingStatusId(location.id);
@@ -400,14 +425,34 @@ export default function LocationsPage() {
         </div>
 
         <div className={customerStyles.headingActions}>
-          <button
-            className={styles.primaryButton}
-            type="button"
-            onClick={openCreateForm}
-          >
-            <Plus size={18} aria-hidden="true" />
-            Nueva sucursal
-          </button>
+          <TooltipProvider delay={250}>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <button
+                    className={`${styles.primaryButton} ${!canAdminister ? styles.restrictedButton : ""}`}
+                    type="button"
+                    aria-disabled={!canAdminister}
+                    onClick={openCreateForm}
+                  />
+                }
+              >
+                {canAdminister ? (
+                  <Plus size={18} aria-hidden="true" />
+                ) : (
+                  <Lock className={styles.restrictedButtonLock} size={13} aria-hidden="true" />
+                )}
+                <span className={!canAdminister ? styles.restrictedButtonLabel : undefined}>
+                  Nueva sucursal
+                </span>
+              </TooltipTrigger>
+              {!canAdminister && (
+                <TooltipContent side="bottom" sideOffset={8}>
+                  No tienes permisos para crear sucursales
+                </TooltipContent>
+              )}
+            </Tooltip>
+          </TooltipProvider>
         </div>
       </section>
 
@@ -459,15 +504,19 @@ export default function LocationsPage() {
             </span>
             <h2>
               {locations.length === 0
-                ? "Agrega tu primera ubicación"
+                ? canAdminister
+                  ? "Agrega tu primera ubicación"
+                  : "No tienes sucursales asignadas"
                 : "No encontramos resultados"}
             </h2>
             <p>
               {locations.length === 0
-                ? "Registra la sucursal desde la que comenzarás a entregar sellos y recompensas."
+                ? canAdminister
+                  ? "Registra la sucursal desde la que comenzarás a entregar sellos y recompensas."
+                  : "Solicita a un administrador que te asigne una sucursal desde Equipo."
                 : "Prueba con otra búsqueda o cambia los filtros."}
             </p>
-            {locations.length === 0 && (
+            {locations.length === 0 && canAdminister && (
               <button type="button" onClick={openCreateForm}>
                 <Plus size={17} />
                 Crear ubicación
@@ -541,17 +590,25 @@ export default function LocationsPage() {
                         align="end"
                         className={poppins.className + " min-w-40 border border-[#E5E7EB] bg-white p-1.5 text-[#111827] shadow-lg ring-0"}
                       >
-                        <DropdownMenuItem className={styles.actionItem} onClick={() => openEditForm(location)}>
+                        <DropdownMenuItem
+                          className={`${styles.actionItem} ${!canAdminister ? styles.restrictedAction : ""}`}
+                          disabled={!canAdminister}
+                          title={!canAdminister ? "No tienes permisos para editar sucursales" : undefined}
+                          onClick={() => openEditForm(location)}
+                        >
                           <Pencil size={16} aria-hidden="true" />
                           Editar
+                          {!canAdminister && <Lock className={styles.actionLock} size={13} aria-hidden="true" />}
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          className={styles.actionItem + " " + (location.isActive ? styles.archiveItem : styles.reactivateItem)}
-                          disabled={Boolean(changingStatusId)}
+                          className={`${styles.actionItem} ${location.isActive ? styles.archiveItem : styles.reactivateItem} ${!canAdminister ? styles.restrictedAction : ""}`}
+                          disabled={!canAdminister || Boolean(changingStatusId)}
+                          title={!canAdminister ? `No tienes permisos para ${location.isActive ? "archivar" : "reactivar"} sucursales` : undefined}
                           onClick={() => setStatusConfirmation({ location, nextStatus: !location.isActive })}
                         >
                           <Power size={16} aria-hidden="true" />
                           {location.isActive ? "Archivar" : "Reactivar"}
+                          {!canAdminister && <Lock className={styles.actionLock} size={13} aria-hidden="true" />}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -563,7 +620,7 @@ export default function LocationsPage() {
         )}
       </section>
 
-      {formOpen && (
+      {canAdminister && formOpen && (
         <div
           className={styles.modalBackdrop}
           role="presentation"
@@ -655,7 +712,7 @@ export default function LocationsPage() {
       )}
 
       <FidaraConfirmDialog
-        open={Boolean(statusConfirmation)}
+        open={canAdminister && Boolean(statusConfirmation)}
         onOpenChange={(open) => {
           if (!open) setStatusConfirmation(null);
         }}

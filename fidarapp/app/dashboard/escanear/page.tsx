@@ -485,6 +485,16 @@ export default function ScannerPage() {
     [card?.organization.logoUrl, card?.program.logoUrl],
   );
 
+  const activeStampImageUrl = useMemo(
+    () => resolveLogoUrl(card?.program.activeStampImageUrl),
+    [card?.program.activeStampImageUrl],
+  );
+  const inactiveStampImageUrl = useMemo(
+    () => resolveLogoUrl(card?.program.inactiveStampImageUrl),
+    [card?.program.inactiveStampImageUrl],
+  );
+
+  const isStampProgram = card?.program.programType === 1;
   const isPointsProgram = card?.program.programType === 2;
   const isCashbackProgram = card?.program.programType === 3;
   const isCouponProgram = card?.program.programType === 4;
@@ -1719,7 +1729,7 @@ export default function ScannerPage() {
       {giftCard && (
         <div>
           <Card className="overflow-hidden rounded-[22px] border-[#e5e7eb] bg-white shadow-[0_18px_45px_rgba(17,24,39,0.06)]">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+            <div className={`flex items-center justify-between gap-3 border-b border-slate-100 px-5 sm:px-6 ${isStampProgram ? "py-3" : "py-4"}`}>
               <div className="flex min-w-0 items-center gap-3">
                 <span className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-[#fff1f4] text-[#e11d48]">
                   <Gift size={24} />
@@ -1739,7 +1749,7 @@ export default function ScannerPage() {
               <Button
                 type="button"
                 variant="ghost"
-                className="min-h-12 shrink-0 px-3 font-bold text-slate-600"
+                className={`shrink-0 px-3 font-bold text-slate-600 ${isStampProgram ? "min-h-10 text-sm" : "min-h-12"}`}
                 onClick={resetScanner}
               >
                 <QrCode className="mr-2 size-4" />
@@ -2241,8 +2251,8 @@ export default function ScannerPage() {
               </Button>
             </div>
 
-            <div className="grid gap-6 px-5 py-5 sm:px-6 lg:grid-cols-[minmax(280px,0.85fr)_minmax(0,1.15fr)] lg:items-start">
-              <div className="min-w-0 lg:sticky lg:top-4">
+            <div className={`grid px-5 sm:px-6 ${isStampProgram ? "grid-cols-1 gap-0 py-5" : "gap-6 py-5 lg:grid-cols-[minmax(280px,0.85fr)_minmax(0,1.15fr)] lg:items-start"}`}>
+              <div className={`min-w-0 ${isStampProgram ? "border-b border-slate-100 pb-5" : "lg:sticky lg:top-4"}`}>
                 {isCashbackProgram ? (
                 <div className="relative overflow-hidden rounded-[20px] border border-[#E5E7EB] bg-white">
                   <div
@@ -2525,49 +2535,60 @@ export default function ScannerPage() {
                   </div>
                 </div>
               ) : (
-                <div
-                  className="grid grid-cols-5 gap-2 sm:grid-cols-10"
-                  aria-label={`${card.balance} de ${card.target} sellos acumulados`}
-                >
-                  {Array.from({ length: Math.min(card.target, 20) }).map(
-                    (_, index) => {
+                <div>
+                  <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      <h3 className="text-base font-extrabold tracking-[-0.02em] text-black">
+                        Progreso de la tarjeta
+                      </h3>
+                      <strong className="mt-1 block text-3xl font-extrabold tracking-[-0.04em] text-black">
+                        {card.balance} de {card.target}
+                      </strong>
+                      <small className="mt-0.5 block font-semibold text-slate-500">
+                        sellos acumulados
+                      </small>
+                    </div>
+                    <span className="text-right text-xs font-semibold text-slate-500">
+                      {card.remaining > 0
+                        ? `${card.remaining} para la meta`
+                        : "Meta alcanzada"}
+                    </span>
+                  </div>
+                  <div
+                    className="grid grid-cols-5 gap-2 sm:grid-cols-10"
+                    aria-label={`${card.balance} de ${card.target} sellos acumulados`}
+                  >
+                    {Array.from({ length: card.target }).map((_, index) => {
                       const earned = index < card.balance;
+                      const stampImageUrl = earned
+                        ? activeStampImageUrl
+                        : inactiveStampImageUrl;
 
                       return (
                         <span
                           key={index}
-                          title={
-                            earned
-                              ? `Sello ${index + 1} obtenido`
-                              : `Sello ${index + 1} pendiente`
-                          }
-                          className="grid aspect-square min-h-9 place-items-center overflow-hidden rounded-full"
+                          title={earned ? `Sello ${index + 1} obtenido` : `Sello ${index + 1} pendiente`}
+                          className="grid aspect-square min-h-10 place-items-center overflow-hidden rounded-full"
                         >
-                          {brandLogoUrl ? (
+                          {stampImageUrl ? (
+                            // Son los mismos recursos configurados para Wallet.
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={brandLogoUrl}
-                              alt=""
-                              className={`h-[82%] w-[82%] rounded-full object-contain ${
-                                earned ? "opacity-100" : "grayscale opacity-20"
-                              }`}
-                            />
+                            <img src={stampImageUrl} alt="" className="h-[92%] w-[92%] object-contain" />
                           ) : (
-                            <Stamp
-                              className={
-                                earned ? "text-[#e11d48]" : "text-slate-200"
-                              }
-                              size={21}
+                            <span
+                              className={`size-[72%] rounded-full border-2 ${earned ? "border-[#E11D48] bg-rose-100" : "border-slate-300 bg-white"}`}
+                              aria-hidden="true"
                             />
                           )}
                         </span>
                       );
-                    },
-                  )}
+                    })}
+                  </div>
                 </div>
               )}
               {!isCashbackProgram &&
                 !isCouponProgram &&
+                !isStampProgram &&
                 card.rewardAvailable && (
                   <div className="mt-4 flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-800">
                     <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white shadow-sm">
@@ -2601,7 +2622,7 @@ export default function ScannerPage() {
                   </div>
                 )}
               </div>
-              <div className="min-w-0">
+              <div className={`min-w-0 ${isStampProgram ? "pt-5" : ""}`}>
               {(!card.rewardAvailable ||
                 isPointsProgram ||
                 isCouponProgram) && (
@@ -2926,13 +2947,13 @@ export default function ScannerPage() {
                 </div>
               )}
 
-              <div className="mt-5 flex flex-wrap gap-3 [&>button]:min-h-12 [&>button]:w-full sm:[&>button]:w-auto">
+              <div className={`mt-5 flex flex-wrap gap-3 [&>button]:w-full ${isStampProgram ? "[&>button]:min-h-16" : "[&>button]:min-h-12 sm:[&>button]:w-auto"}`}>
                 {!isCashbackProgram &&
                   !isCouponProgram &&
                   card.rewardAvailable && (
                     <Button
                       type="button"
-                      className="h-11 rounded-xl bg-emerald-600 px-6 font-bold text-white hover:bg-emerald-700"
+                      className={`${isStampProgram ? "h-16 w-full rounded-[16px] text-base" : "h-11 rounded-xl"} justify-center bg-emerald-600 px-6 text-center font-bold text-white hover:bg-emerald-700`}
                       onClick={() => setRedeemDialogOpen(true)}
                     >
                       <Gift className="mr-2 size-5" />
@@ -2966,7 +2987,7 @@ export default function ScannerPage() {
                   (!card.rewardAvailable || isPointsProgram) && (
                     <Button
                       type="button"
-                      className="h-11 rounded-[14px] bg-[#e11d48] px-6 font-extrabold text-white shadow-[0_12px_26px_rgba(225,29,72,0.22)] hover:bg-[#be123c]"
+                      className={`${isStampProgram ? "h-16 w-full rounded-[16px] text-base font-bold shadow-[0_14px_30px_rgba(225,29,72,0.28)]" : "h-11 rounded-[14px] font-extrabold shadow-[0_12px_26px_rgba(225,29,72,0.22)]"} items-center justify-center bg-[#e11d48] px-6 text-white hover:bg-[#be123c]`}
                       disabled={
                         addingStamp ||
                         (isCashbackProgram &&
@@ -2994,7 +3015,7 @@ export default function ScannerPage() {
                         <Banknote className="mr-2 size-5" />
                       ) : isPointsProgram ? (
                         <Coins className="mr-2 size-5" />
-                      ) : (
+                      ) : isStampProgram ? null : (
                         <Stamp className="mr-2 size-5" />
                       )}
                       {addingStamp
@@ -3034,49 +3055,55 @@ export default function ScannerPage() {
             </div>
           </Card>
 
-          <div className="grid min-w-0 gap-4 md:grid-cols-2">
-            <Card className="rounded-[18px] border-[#e5e7eb] bg-white p-4 shadow-[0_10px_30px_rgba(17,24,39,0.045)] sm:p-5">
-              <h3 className="text-lg font-extrabold tracking-[-0.025em] text-black">
+          <div className={`grid min-w-0 md:grid-cols-2 ${isStampProgram ? "gap-3" : "gap-4"}`}>
+            <Card className={`rounded-[18px] border-[#e5e7eb] bg-white shadow-[0_10px_30px_rgba(17,24,39,0.045)] ${isStampProgram ? "p-3 sm:p-4" : "p-4 sm:p-5"}`}>
+              <h3 className={`${isStampProgram ? "text-base" : "text-lg"} font-extrabold tracking-[-0.025em] text-black`}>
                 Información del cliente
               </h3>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className={`${isStampProgram ? "mt-3 gap-2" : "mt-4 gap-3"} grid sm:grid-cols-2`}>
                 <InfoRow
                   icon={<Mail size={17} />}
                   label="Correo"
                   value={card.customer.email ?? "No registrado"}
+                  compact={isStampProgram}
                 />
                 <InfoRow
                   icon={<Phone size={17} />}
                   label="Teléfono"
                   value={card.customer.phone ?? "No registrado"}
+                  compact={isStampProgram}
                 />
                 <InfoRow
                   icon={<CalendarDays size={17} />}
                   label="Nacimiento"
                   value={formatDate(card.customer.birthDate)}
+                  compact={isStampProgram}
                 />
                 <InfoRow
                   icon={<UserRound size={17} />}
                   label="Cliente desde"
                   value={formatDate(card.customer.createdAt)}
+                  compact={isStampProgram}
                 />
               </div>
             </Card>
 
-            <Card className="rounded-[18px] border-[#e5e7eb] bg-white p-4 shadow-[0_10px_30px_rgba(17,24,39,0.045)] sm:p-5">
-              <h3 className="text-lg font-extrabold tracking-[-0.025em] text-black">
+            <Card className={`rounded-[18px] border-[#e5e7eb] bg-white shadow-[0_10px_30px_rgba(17,24,39,0.045)] ${isStampProgram ? "p-3 sm:p-4" : "p-4 sm:p-5"}`}>
+              <h3 className={`${isStampProgram ? "text-base" : "text-lg"} font-extrabold tracking-[-0.025em] text-black`}>
                 Información de la tarjeta
               </h3>
-              <div className="mt-4 grid grid-cols-2 gap-2">
+              <div className={`${isStampProgram ? "mt-3" : "mt-4"} grid grid-cols-2 gap-2`}>
                 <Metric
                   icon={<ShoppingBag size={18} />}
                   label="Total gastado"
                   value={formatMoney(card.totalSpent)}
+                  compact={isStampProgram}
                 />
                 <Metric
                   icon={<CreditCard size={18} />}
                   label="Compras"
                   value={String(card.purchaseCount ?? 0)}
+                  compact={isStampProgram}
                 />
                 <Metric
                   icon={
@@ -3106,6 +3133,7 @@ export default function ScannerPage() {
                         ? String(couponUsedCount)
                         : String(card.lifetimeEarned ?? card.balance)
                   }
+                  compact={isStampProgram}
                 />
                 <Metric
                   icon={
@@ -3131,6 +3159,7 @@ export default function ScannerPage() {
                         ? String(couponRemainingUses)
                         : String(card.lifetimeRedeemed ?? 0)
                   }
+                  compact={isStampProgram}
                 />
               </div>
               <div className="mt-3 grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-2">
@@ -3138,11 +3167,13 @@ export default function ScannerPage() {
                   icon={<CreditCard size={17} />}
                   label="Número de tarjeta"
                   value={card.cardNumber}
+                  compact={isStampProgram}
                 />
                 <InfoRow
                   icon={<WalletCards size={17} />}
                   label="Wallet"
                   value={walletStatus}
+                  compact={isStampProgram}
                 />
                 <InfoRow
                   icon={<CalendarDays size={17} />}
@@ -3152,11 +3183,13 @@ export default function ScannerPage() {
                       ? formatDate(card.walletInstalledAt)
                       : "No disponible"
                   }
+                  compact={isStampProgram}
                 />
                 <InfoRow
                   icon={<Hash size={17} />}
                   label="Número de serie"
                   value={card.walletSerialNumber ?? "No disponible"}
+                  compact={isStampProgram}
                 />
                 <InfoRow
                   icon={<ShoppingBag size={17} />}
@@ -3166,11 +3199,13 @@ export default function ScannerPage() {
                       ? "No registrada"
                       : formatMoney(card.lastPurchaseAmount)
                   }
+                  compact={isStampProgram}
                 />
                 <InfoRow
                   icon={<CalendarDays size={17} />}
                   label="Última actividad"
                   value={formatDate(card.lastActivityAt ?? card.lastPurchaseAt)}
+                  compact={isStampProgram}
                 />
               </div>
             </Card>
@@ -3178,63 +3213,75 @@ export default function ScannerPage() {
         </div>
       )}
 
-      <AlertDialog
-        open={redeemDialogOpen}
-        onOpenChange={(open) => {
-          if (!redeemingReward) setRedeemDialogOpen(open);
-        }}
-      >
-        <AlertDialogContent className="rounded-[22px] border-[#e5e7eb]">
-          <AlertDialogHeader>
-            <span className="mb-2 grid size-12 place-items-center rounded-2xl bg-[#F3F4F6] text-[#E11D48]">
-              <Gift size={24} />
-            </span>
-            <AlertDialogTitle className="text-2xl font-extrabold tracking-[-0.03em] text-black">
-              ¿Confirmas el canje?
-            </AlertDialogTitle>
-            <AlertDialogDescription className="leading-6">
-              Confirma que entregaste la recompensa a{" "}
-              <strong>{card?.customer.name}</strong>. Se descontarán los{" "}
-              {isPointsProgram ? "puntos" : "sellos"}
-              correspondientes.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-            <small className="font-bold uppercase tracking-wider text-slate-500">
-              Recompensa
-            </small>
-            <strong className="mt-1 block text-black">
-              {card?.reward?.name ?? "Recompensa disponible"}
-            </strong>
-            {card?.reward?.description && (
-              <span className="mt-1 block text-sm text-slate-500">
-                {card.reward.description}
-              </span>
-            )}
-          </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel
-              disabled={redeemingReward}
-              className="rounded-xl"
-            >
-              Cancelar
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              className="rounded-xl bg-emerald-600 font-bold text-white hover:bg-emerald-700"
-              disabled={redeemingReward}
-              onClick={redeemReward}
-            >
-              {redeemingReward ? (
-                <LoaderCircle className="mr-2 size-4 animate-spin" />
-              ) : (
-                <Check className="mr-2 size-4" />
+      {isStampProgram ? (
+        <FidaraConfirmDialog
+          open={redeemDialogOpen}
+          onOpenChange={setRedeemDialogOpen}
+          icon={<Gift size={23} />}
+          iconClassName="bg-emerald-50 text-emerald-700"
+          title="Confirmar canje"
+          description={
+            <>
+              ¿Confirmas que entregaste la recompensa a{" "}
+              <strong>{card?.customer.name}</strong>? Se descontarán los sellos correspondientes.
+            </>
+          }
+          cancelLabel="Cancelar"
+          confirmLabel="Confirmar canje"
+          busyLabel="Canjeando…"
+          confirmIcon={<Check className="size-4" />}
+          confirmClassName="bg-emerald-600 shadow-emerald-600/20 hover:bg-emerald-700"
+          busy={redeemingReward}
+          onConfirm={() => void redeemReward()}
+        >
+          {card?.reward?.name && (
+            <div className="border-t border-[#E5E7EB] pt-4">
+              <small className="font-bold uppercase tracking-wider text-[#6B7280]">
+                Recompensa
+              </small>
+              <strong className="mt-1 block text-[#111827]">{card.reward.name}</strong>
+              {card.reward.description && (
+                <span className="mt-1 block text-sm leading-5 text-[#6B7280]">
+                  {card.reward.description}
+                </span>
               )}
-              {redeemingReward ? "Canjeando…" : "Sí, entregar recompensa"}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            </div>
+          )}
+        </FidaraConfirmDialog>
+      ) : (
+        <AlertDialog
+          open={redeemDialogOpen}
+          onOpenChange={(open) => {
+            if (!redeemingReward) setRedeemDialogOpen(open);
+          }}
+        >
+          <AlertDialogContent className="rounded-[22px] border-[#e5e7eb]">
+            <AlertDialogHeader>
+              <span className="mb-2 grid size-12 place-items-center rounded-2xl bg-[#F3F4F6] text-[#E11D48]">
+                <Gift size={24} />
+              </span>
+              <AlertDialogTitle className="text-2xl font-extrabold tracking-[-0.03em] text-black">
+                ¿Confirmas el canje?
+              </AlertDialogTitle>
+              <AlertDialogDescription className="leading-6">
+                Confirma que entregaste la recompensa a <strong>{card?.customer.name}</strong>. Se descontarán los {isPointsProgram ? "puntos" : "sellos"} correspondientes.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <small className="font-bold uppercase tracking-wider text-slate-500">Recompensa</small>
+              <strong className="mt-1 block text-black">{card?.reward?.name ?? "Recompensa disponible"}</strong>
+              {card?.reward?.description && <span className="mt-1 block text-sm text-slate-500">{card.reward.description}</span>}
+            </div>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={redeemingReward} className="rounded-xl">Cancelar</AlertDialogCancel>
+              <Button type="button" className="rounded-xl bg-emerald-600 font-bold text-white hover:bg-emerald-700" disabled={redeemingReward} onClick={redeemReward}>
+                {redeemingReward ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <Check className="mr-2 size-4" />}
+                {redeemingReward ? "Canjeando…" : "Sí, entregar recompensa"}
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
 
       <AlertDialog
         open={couponDialogOpen}
@@ -3315,14 +3362,16 @@ function InfoRow({
   icon,
   label,
   value,
+  compact = false,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
+  compact?: boolean;
 }) {
   return (
-    <div className="flex items-start gap-3">
-      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#fff1f4] text-[#e11d48]">
+    <div className={`flex items-start ${compact ? "gap-2" : "gap-3"}`}>
+      <span className={`grid shrink-0 place-items-center bg-[#fff1f4] text-[#e11d48] ${compact ? "size-8 rounded-lg" : "size-9 rounded-xl"}`}>
         {icon}
       </span>
       <div className="min-w-0">
@@ -3339,18 +3388,20 @@ function Metric({
   icon,
   label,
   value,
+  compact = false,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
+  compact?: boolean;
 }) {
   return (
-    <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3">
+    <div className={`border border-slate-100 bg-slate-50 ${compact ? "rounded-xl p-2.5" : "rounded-2xl p-3"}`}>
       <span className="text-[#e11d48]">{icon}</span>
-      <small className="mt-2 block text-xs font-medium text-slate-500">
+      <small className={`${compact ? "mt-1" : "mt-2"} block text-xs font-medium text-slate-500`}>
         {label}
       </small>
-      <strong className="mt-1 block truncate text-lg font-extrabold tracking-[-0.025em] text-black">
+      <strong className={`${compact ? "text-base" : "text-lg"} mt-1 block truncate font-extrabold tracking-[-0.025em] text-black`}>
         {value}
       </strong>
     </div>

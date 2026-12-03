@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import {
   BarChart3,
@@ -24,6 +25,11 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  readLocationSession,
+  SESSION_UPDATED_EVENT,
+} from "@/lib/active-location-client";
+import { canManageTeam } from "@/lib/session-permissions";
 
 type AppSidebarProps = {
   collapsed: boolean;
@@ -83,6 +89,25 @@ export function AppSidebar({
   onNavigate,
 }: AppSidebarProps) {
   const pathname = usePathname();
+  const [teamVisible, setTeamVisible] = useState(false);
+
+  useEffect(() => {
+    function synchronizePermissions() {
+      try {
+        setTeamVisible(canManageTeam(readLocationSession()));
+      } catch {
+        setTeamVisible(false);
+      }
+    }
+
+    synchronizePermissions();
+    window.addEventListener(SESSION_UPDATED_EVENT, synchronizePermissions);
+    window.addEventListener("storage", synchronizePermissions);
+    return () => {
+      window.removeEventListener(SESSION_UPDATED_EVENT, synchronizePermissions);
+      window.removeEventListener("storage", synchronizePermissions);
+    };
+  }, []);
 
   function isActive(href: string) {
     if (href === "/dashboard") {
@@ -196,7 +221,9 @@ export function AppSidebar({
         </div>
 
         <nav className="sidebar-nav" aria-label="Navegación principal">
-          {navigation.map(createLink)}
+          {navigation
+            .filter((item) => item.href !== "/dashboard/equipo" || teamVisible)
+            .map(createLink)}
         </nav>
 
         <div className="sidebar-bottom">

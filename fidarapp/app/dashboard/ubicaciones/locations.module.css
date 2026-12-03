@@ -19,6 +19,26 @@
   background: var(--fidara-red-dark);
 }
 
+.restrictedButton,
+.restrictedButton:hover {
+  position: relative;
+  background: #e98ba0;
+  color: rgba(255, 255, 255, 0.9);
+  cursor: not-allowed;
+}
+
+.restrictedButtonLock {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.restrictedButtonLabel {
+  transform: translateY(5px);
+  opacity: 0.82;
+}
+
 .primaryButton:focus-visible,
 .actionsTrigger:focus-visible {
   outline: 2px solid var(--fidara-red);
@@ -246,6 +266,21 @@ article.locationRow {
 .actionItem[data-highlighted] {
   background: var(--action-highlight);
   color: var(--action-color);
+}
+
+.restrictedAction,
+.restrictedAction:hover,
+.restrictedAction:focus,
+.restrictedAction[data-highlighted] {
+  background: transparent;
+  color: #9ca3af;
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.actionLock {
+  margin-left: auto;
+  color: #9ca3af;
 }
 
 .skeletonTitle {
