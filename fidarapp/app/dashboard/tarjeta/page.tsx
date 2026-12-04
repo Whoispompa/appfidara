@@ -6,7 +6,6 @@ import {
   Check,
   CreditCard,
   Gift,
-  LoaderCircle,
   Plus,
   Trash2,
   Users,
@@ -71,6 +70,15 @@ const programFilters: Array<{ value: ProgramFilter; label: string }> = [
   { value: 5, label: "Gift Cards" },
 ];
 
+const programTypeLabels: Record<number, string> = {
+  1: "Sellos",
+  2: "Puntos",
+  3: "Cashback",
+  4: "Cupones",
+  5: "Gift Card",
+  6: "Suscripción",
+};
+
 const apiUrl =
   process.env.NEXT_PUBLIC_FIDARA_API_URL ?? "https://api.fidara.mx";
 
@@ -88,6 +96,44 @@ function absoluteUrl(value?: string | null) {
   }
 
   return `${apiUrl}${value}`;
+}
+
+function CardsPageSkeleton() {
+  return (
+    <main className="programs-page" aria-busy="true">
+      <header className="programs-heading programs-skeleton-heading" aria-hidden="true">
+        <span className="skeleton-block skeleton-page-title" />
+        <span className="skeleton-block skeleton-create-button" />
+      </header>
+
+      <div className="program-filters programs-skeleton-filters" aria-hidden="true">
+        {Array.from({ length: 7 }).map((_, index) => (
+          <span key={index} className="skeleton-block skeleton-filter-pill" />
+        ))}
+      </div>
+
+      <section className="programs-grid programs-skeleton-grid" aria-hidden="true">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <article key={index} className="program-card program-card-skeleton">
+            <header className="program-card-header">
+              <span className="skeleton-block skeleton-badge" />
+              <span className="skeleton-block skeleton-status" />
+            </header>
+            <div className="skeleton-block skeleton-preview" />
+            <div className="program-card-content">
+              <span className="skeleton-block skeleton-title" />
+              <span className="skeleton-block skeleton-copy" />
+              <div className="program-card-metrics">
+                <span className="skeleton-block skeleton-metric" />
+                <span className="skeleton-block skeleton-metric" />
+              </div>
+            </div>
+            <span className="skeleton-block skeleton-action" />
+          </article>
+        ))}
+      </section>
+    </main>
+  );
 }
 
 export default function ProgramsPage() {
@@ -227,27 +273,13 @@ export default function ProgramsPage() {
   }, [loadPrograms]);
 
   if (loading) {
-    return (
-      <div className="programs-loading">
-        <LoaderCircle className="scanner-spinner" size={28} />
-        Cargando tarjetas...
-      </div>
-    );
+    return <CardsPageSkeleton />;
   }
 
   return (
     <main className="programs-page">
       <header className="programs-heading">
-        <div>
-          <span className="page-eyebrow">Programas de lealtad</span>
-
-          <h1>Mis tarjetas</h1>
-
-          <p>
-            Crea y administra las tarjetas que tus clientes guardan en su
-            Wallet.
-          </p>
-        </div>
+        <h1>Mis tarjetas</h1>
 
         <Link href="/dashboard/tarjeta/nueva" className="create-program-button">
           <Plus size={19} />
@@ -279,7 +311,16 @@ export default function ProgramsPage() {
         ))}
       </nav>
 
-      {activeFilter !== "all" && filteredPrograms.length === 0 ? (
+      {activeFilter === "all" && programs.length === 0 ? (
+        <section className="programs-empty" aria-live="polite">
+          <span><WalletCards size={26} /></span>
+          <h2>No tienes tarjetas todavía.</h2>
+          <Link href="/dashboard/tarjeta/nueva">
+            <Plus size={17} />
+            Crear mi primera tarjeta
+          </Link>
+        </section>
+      ) : activeFilter !== "all" && filteredPrograms.length === 0 ? (
         <section className="program-filter-empty" aria-live="polite">
           <span><WalletCards size={26} /></span>
           <h2>No hay tarjetas de esta modalidad</h2>
@@ -290,19 +331,7 @@ export default function ProgramsPage() {
           </Link>
         </section>
       ) : (
-        <section className="program-gallery">
-          {activeFilter === "all" && (
-            <Link href="/dashboard/tarjeta/nueva" className="new-program-tile">
-              <div className="new-program-preview">
-                <Plus size={34} />
-              </div>
-
-              <strong>Crear una tarjeta</strong>
-
-              <span>Diseña un nuevo programa desde cero.</span>
-            </Link>
-          )}
-
+        <section className="programs-grid">
         {filteredPrograms.map((program) => {
           const target = Math.max(
             1,
@@ -324,19 +353,26 @@ export default function ProgramsPage() {
               ?.amount ?? 0;
 
           return (
-            <article key={program.id} className="loyalty-program-tile">
-              <div className="program-status">
-                <span className={program.isActive ? "active" : "inactive"} />
-
-                {program.isActive ? "Tarjeta activa" : "Tarjeta inactiva"}
-              </div>
+            <article key={program.id} className="program-card">
+              <header className="program-card-header">
+                <span className="program-type">
+                  {programTypeLabels[program.programType] ?? "Tarjeta"}
+                </span>
+                <span className="program-status">
+                  <span
+                    className={program.isActive ? "active" : "inactive"}
+                    aria-hidden="true"
+                  />
+                  {program.isActive ? "Tarjeta activa" : "Tarjeta inactiva"}
+                </span>
+              </header>
 
               <Link
                 href={`/dashboard/tarjeta/${program.id}`}
                 className="program-phone-link"
                 aria-label={`Editar ${program.name}`}
               >
-                <div className="program-phone-preview">
+                <div className="program-preview-container program-phone-preview">
                   <WalletCardPreview
                     name={program.name}
                     programType={program.programType}
@@ -371,7 +407,7 @@ export default function ProgramsPage() {
                 </div>
               </Link>
 
-              <div className="program-tile-information">
+              <div className="program-card-content">
                 <div>
                   <h2>{program.name}</h2>
 
@@ -379,7 +415,7 @@ export default function ProgramsPage() {
                     {program.programType === 5
                       ? "Tarjeta de regalo con saldo digital"
                       : program.programType === 6
-                        ? "SuscripciÃ³n con planes y beneficios"
+                        ? "Suscripción con planes y beneficios"
                       : program.programType === 4
                       ? program.couponBenefitType === 1
                         ? `${program.couponBenefitValue ?? 0}% de descuento`
@@ -394,7 +430,7 @@ export default function ProgramsPage() {
                   </p>
                 </div>
 
-                <div className="program-metrics">
+                <div className="program-card-metrics">
                   <span>
                     <Users size={15} />
                     {program.customerCount} clientes
@@ -406,46 +442,48 @@ export default function ProgramsPage() {
                   </span>
                 </div>
 
-                <div className="program-actions">
-                  {program.programType === 5 && program.isActive && (
-                    <Link
-                      href={`/dashboard/tarjeta/${program.id}#venta-gift-card`}
-                      className="edit-program-button"
-                    >
-                      <Gift size={17} />
-                      Vender tarjeta de regalo
-                    </Link>
-                  )}
-
-                  <Link
-                    href={`/dashboard/tarjeta/${program.id}`}
-                    className="edit-program-button"
-                  >
-                    <CreditCard size={17} />
-                    Editar tarjeta
-                  </Link>
-
-                  <button
-                    type="button"
-                    className="delete-program-button"
-                    onClick={() => {
-                      setError("");
-                      setProgramToDelete(program);
-                    }}
-                    aria-label={`Eliminar ${program.name}`}
-                    title="Eliminar tarjeta"
-                  >
-                    <Trash2 size={18} />
-                  </button>
-                </div>
-
                 {program.isRecurring && (
-                  <span className="recurring-program">
-                    <Check size={14} />
-                    Se reinicia después del canje
-                  </span>
+                  <div className="program-card-flags">
+                    <span className="recurring-program">
+                      <Check size={14} />
+                      Se reinicia después del canje
+                    </span>
+                  </div>
                 )}
               </div>
+
+              <footer className="program-card-actions">
+                {program.programType === 5 && program.isActive && (
+                  <Link
+                    href={`/dashboard/tarjeta/${program.id}#venta-gift-card`}
+                    className="edit-program-button gift-card-sale-button"
+                  >
+                    <Gift size={17} />
+                    Vender tarjeta de regalo
+                  </Link>
+                )}
+
+                <Link
+                  href={`/dashboard/tarjeta/${program.id}`}
+                  className="edit-program-button"
+                >
+                  <CreditCard size={17} />
+                  Editar tarjeta
+                </Link>
+
+                <button
+                  type="button"
+                  className="delete-program-button"
+                  onClick={() => {
+                    setError("");
+                    setProgramToDelete(program);
+                  }}
+                  aria-label={`Eliminar ${program.name}`}
+                  title="Eliminar tarjeta"
+                >
+                  <Trash2 size={18} />
+                </button>
+              </footer>
             </article>
           );
         })}

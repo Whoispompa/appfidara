@@ -1,6 +1,6 @@
 "use client";
 
-import { Banknote, Coins, Crown, Gift } from "lucide-react";
+import { Coins, Crown, Gift } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 
 type WalletCardPreviewProps = {
@@ -128,14 +128,6 @@ export function WalletCardPreview({
 
   const minimumRedemption = Math.max(0, Number(minimumCashbackRedemption) || 0);
 
-  const cashbackProgress =
-    minimumRedemption > 0
-      ? Math.min((numericBalance / minimumRedemption) * 100, 100)
-      : 100;
-
-  const cashbackAvailable =
-    minimumRedemption === 0 || numericBalance >= minimumRedemption;
-
   const effectiveBackgroundColor = backgroundColor?.trim() || "#1b6726";
   const effectiveStripColor = stripColor?.trim() || effectiveBackgroundColor;
 
@@ -167,7 +159,7 @@ export function WalletCardPreview({
         )} por cada $${moneyFormatter.format(
           Number(cashbackAmountRequired) || 0,
         )} gastados`
-      : `${Number(cashbackPercentage) || 0}% de cashback por compra`;
+      : `${Number(cashbackPercentage) || 0}% por compra`;
 
   const couponBenefitText = (() => {
     switch (couponBenefitType) {
@@ -333,7 +325,9 @@ export function WalletCardPreview({
 
   const card = (
     <div
-      className={`wallet-card-preview ${compact ? "compact" : ""}`}
+      className={`wallet-card-preview ${
+        isCashbackProgram ? "wallet-cashback-card" : ""
+      } ${compact ? "compact" : ""}`}
       style={{
         backgroundColor: effectiveBackgroundColor,
         color: foregroundColor || "#ffffff",
@@ -372,31 +366,30 @@ export function WalletCardPreview({
       )}
 
       {isCashbackProgram && (
-        <div
-          className="wallet-points-preview wallet-cashback-preview"
-          style={centralAreaStyle}
-        >
-          <span className="wallet-points-icon" aria-hidden="true">
-            <Banknote size={compact ? 20 : 28} />
-          </span>
-
-          <div className="wallet-points-copy">
-            <small style={{ color: labelColor || "#f5f1e8" }}>
+        <>
+          <section className="wallet-cashback-hero">
+            <strong>${moneyFormatter.format(numericBalance)}</strong>
+            <span style={{ color: labelColor || "#f5f1e8" }}>
               SALDO CASHBACK
-            </small>
-            <strong>
-              ${moneyFormatter.format(numericBalance)} {currency}
-            </strong>
-            <span>{cashbackRule}</span>
-          </div>
+            </span>
+          </section>
 
-          <div
-            className="wallet-points-progress"
-            aria-label={`${cashbackProgress}% del mínimo para usar`}
-          >
-            <span style={{ width: `${cashbackProgress}%` }} />
-          </div>
-        </div>
+          <section className="wallet-cashback-fields">
+            <div>
+              <small style={{ color: labelColor || "#f5f1e8" }}>
+                ACUMULACIÓN
+              </small>
+              <strong>{cashbackRule}</strong>
+            </div>
+
+            <div>
+              <small style={{ color: labelColor || "#f5f1e8" }}>
+                UTILIZAR DESDE
+              </small>
+              <strong>${moneyFormatter.format(minimumRedemption)}</strong>
+            </div>
+          </section>
+        </>
       )}
 
       {isCouponProgram && (
@@ -486,14 +479,12 @@ export function WalletCardPreview({
         </div>
       )}
 
-      {!isCouponProgram && (
+      {!isCouponProgram && !isCashbackProgram && (
         <div className="wallet-preview-stats">
           <div>
             <small style={{ color: labelColor || "#f5f1e8" }}>
-              {isCashbackProgram
-                ? "MÍNIMO PARA USAR"
-                : isGiftCardProgram
-                  ? "IMPORTE ORIGINAL"
+              {isGiftCardProgram
+                ? "IMPORTE ORIGINAL"
                 : isSubscriptionProgram
                   ? "PLAN"
                 : isPointsProgram
@@ -502,10 +493,8 @@ export function WalletCardPreview({
             </small>
 
             <strong>
-              {isCashbackProgram
-                ? `$${moneyFormatter.format(minimumRedemption)} ${currency}`
-                : isGiftCardProgram
-                  ? `$${moneyFormatter.format(numericBalance)} ${currency}`
+              {isGiftCardProgram
+                ? `$${moneyFormatter.format(numericBalance)} ${currency}`
                 : isSubscriptionProgram
                   ? "Configurable"
                 : isPointsProgram
@@ -516,22 +505,16 @@ export function WalletCardPreview({
 
           <div>
             <small style={{ color: labelColor || "#f5f1e8" }}>
-              {isCashbackProgram
-                ? "DISPONIBLE PARA USAR"
-                : isGiftCardProgram
-                  ? "ESTADO"
+              {isGiftCardProgram
+                ? "ESTADO"
                 : isSubscriptionProgram
                   ? "ESTADO"
                 : "RECOMPENSAS DISPONIBLES"}
             </small>
 
             <strong>
-              {isCashbackProgram
-                ? cashbackAvailable
-                  ? `$${moneyFormatter.format(numericBalance)} ${currency}`
-                  : "Aún no"
-                : isGiftCardProgram
-                  ? "Activa"
+              {isGiftCardProgram
+                ? "Activa"
                 : isSubscriptionProgram
                   ? "Activa"
                 : `${rewardsAvailable} ${
